@@ -133,3 +133,23 @@ async def test_named_sign_choices_preserve_saved_polarity_and_pause(hass):
     assert entry.options["mapping"] == mapping
     assert entry.options["enabled"] is False
     assert entry.options["future_option"] == {"keep": True}
+
+
+async def test_voltage_menu_saves_phase_mapping_without_repairing(hass):
+    from custom_components.nase_energie.const import DEFAULT_URL
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Pilot", unique_id=f"{DEFAULT_URL}|5",
+                            version=1, minor_version=2,
+                            data={"portal_url": DEFAULT_URL, "installation_id": 5, "token": "synthetic",
+                                  "mapping": {"pv_w": []}, "signs": {}},
+                            options={"enabled": False})
+    hass.states.async_set("sensor.phase_2", "232", {"unit_of_measurement": "V"})
+    await load(hass, entry)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "grid_voltage"})
+    assert result["step_id"] == "grid_voltage"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"grid_voltage_l2": "sensor.phase_2"})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert dict(entry.options) == {"enabled": False, "grid_voltage": {"grid_voltage_l2": "sensor.phase_2"}}

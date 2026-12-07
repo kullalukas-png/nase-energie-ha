@@ -1,5 +1,7 @@
 """Standalone tests for the actual pure modules and sender, without HA installed."""
 import asyncio
+from datetime import datetime, timezone, timedelta
+from unittest.mock import AsyncMock
 import importlib
 import json
 from pathlib import Path
@@ -200,6 +202,46 @@ class SenderTests(unittest.IsolatedAsyncioTestCase):
             sender.sent.append(sample)
         sender.client.send = send
         return sender
+
+    async def test_voltage_route_phase_order_source_time_and_expiry(self):
+        sender = self.make_sender()
+        now = datetime.now(timezone.utc)
+        def state(value, unit, age):
+            return SimpleNamespace(state=value, attributes={"unit_of_measurement": unit},
+                                   last_reported=now-timedelta(seconds=age), last_updated=now-timedelta(hours=1))
+        states = {"sensor.pv": state("1", "kW", 1), "sensor.a": state("0", "V", 2),
+                  "sensor.b": state("225", "V", 600), "sensor.c": state("0.237", "kV", 4)}
+        sender.hass.states.get = states.get
+        sender.settings.update(portal_url="https://fve.konska-osuvky.cz", installation_id=5,
+                               grid_voltage=dict(zip(("grid_voltage_l1", "grid_voltage_l2", "grid_voltage_l3"),
+                                                     ("sensor.a", "sensor.b", "sensor.c"))))
+        sender.client.request = AsyncMock(return_value={"ok": True, "accepted": True})
+        await sender.tick()
+        route, data, token = sender.client.request.await_args.args
+        self.assertEqual((route, token), ("grid_voltage", "synthetic"))
+        self.assertEqual(data["phases"], [{"v": 0.0, "at": int(states["sensor.a"].last_reported.timestamp())},
+                                         None, {"v": 237.0, "at": int(states["sensor.c"].last_reported.timestamp())}])
+        self.assertNotIn("phases", sender.sent[0])
+        sender.client.request.reset_mock()
+        states["sensor.a"].state = "unavailable"
+        states["sensor.c"].attributes["restored"] = True
+        await sender.tick()
+        self.assertEqual(sender.client.request.await_args.args[1]["phases"], [None]*3)
+        sender.client.request.side_effect = a.PortalError("invalid_auth")
+        await sender.tick()
+        self.assertEqual(sender.status, "online")
+        self.assertEqual(len(sender.queue), 0)
+
+    async def test_voltage_upload_requires_paired_pilot_selection_and_enabled(self):
+        sender = self.make_sender()
+        sender.client.request = AsyncMock()
+        base = dict(portal_url="https://fve.konska-osuvky.cz", installation_id=5,
+                    grid_voltage={"grid_voltage_l1": "sensor.phase"}, enabled=True)
+        for override in ({"enabled": False}, {"grid_voltage": {}}, {"installation_id": 4},
+                         {"portal_url": "https://portal.test"}):
+            sender.settings.update({**base, **override})
+            await sender.tick()
+            sender.client.request.assert_not_awaited()
 
     async def test_read_and_send(self):
         sender = self.make_sender()

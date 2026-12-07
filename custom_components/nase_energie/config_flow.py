@@ -10,6 +10,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import PortalClient, PortalError
 from .const import CONFIG_MINOR_VERSION, CONFIG_VERSION, DEFAULT_URL, DOMAIN, METRICS
 from .discovery import suggestions, suggested_sign, string_suggestions, string_channels
+from .grid_voltage import PHASE_KEYS, supports_grid_voltage, voltage_selection
 from .telemetry import portal_url, validate_mapping, validate_strings
 
 
@@ -187,6 +188,38 @@ class OptionsFlow(config_entries.OptionsFlow):
         self._strings = []
 
     async def async_step_init(self, user_input=None):
+        if supports_grid_voltage(self.config_entry.data):
+            return self.async_show_menu(step_id="init", menu_options=["measurements", "grid_voltage"])
+        return await self.async_step_measurements(user_input)
+
+    async def async_step_grid_voltage(self, user_input=None):
+        if not supports_grid_voltage(self.config_entry.data):
+            return await self.async_step_init()
+        samples = current_samples(self.hass)
+        options = self.config_entry.options
+        selected = options.get("grid_voltage", {})
+        errors = {}
+        if user_input is not None:
+            selected = user_input
+            try:
+                selection = voltage_selection(user_input, samples)
+                return self.async_create_entry(title="", data={**options, "grid_voltage": selection})
+            except ValueError as error:
+                errors["base"] = str(error)
+
+        fields = {}
+        for phase, key in enumerate(PHASE_KEYS, 1):
+            candidate = f"sensor.inverter_grid_l{phase}_voltage"
+            value = selected.get(key)
+            if user_input is None and "grid_voltage" not in options and candidate in samples:
+                value = candidate
+            # A suggestion stays editable and clearable, unlike a schema default.
+            hint = {"suggested_value": value} if value else {}
+            fields[vol.Optional(key, description=hint)] = selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor"))
+        return self.async_show_form(step_id="grid_voltage", data_schema=vol.Schema(fields), errors=errors)
+
+    async def async_step_measurements(self, user_input=None):
         errors = {}
         settings = {**self.config_entry.data, **self.config_entry.options}
         defaults = {m: settings["mapping"].get(m, []) if m == "pv_w"
@@ -204,7 +237,7 @@ class OptionsFlow(config_entries.OptionsFlow):
                 return await self.async_step_confirm()
             except ValueError as error:
                 errors["base"] = str(error)
-        return self.async_show_form(step_id="init", data_schema=measurement_schema(self.hass, defaults), errors=errors)
+        return self.async_show_form(step_id="measurements", data_schema=measurement_schema(self.hass, defaults), errors=errors)
 
     async def async_step_confirm(self, user_input=None):
         settings = {**self.config_entry.data, **self.config_entry.options}

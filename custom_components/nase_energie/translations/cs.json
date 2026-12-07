@@ -78,7 +78,16 @@
   },
   "options": {
     "step": {
-      "init": {
+      "grid_voltage": {
+        "title": "Napětí sítě L1–L3",
+        "description": "Vyberte senzor pro každou fázi. Uložením povolíte odesílání vybraných napětí do portálu při zapnutém odesílání. Prázdné pole odesílání dané fáze vypne.",
+        "data": {
+          "grid_voltage_l1": "Napětí sítě L1",
+          "grid_voltage_l2": "Napětí sítě L2",
+          "grid_voltage_l3": "Napětí sítě L3"
+        }
+      },
+      "measurements": {
         "title": "Potvrďte nalezená měření",
         "description": "Senzory vybíráte podle názvu, ID nemusíte opisovat. GoodWe navrhneme automaticky. U více střídačů potvrďte společné měření domu a sítě; nesčítejte jejich kopie. Do výroby vyberte buď celkový PV senzor, NEBO PV senzor každého střídače, nikdy obojí. AC výstup může zahrnovat baterii. Jednotky W/kW převedeme automaticky.",
         "data": {
@@ -88,6 +97,13 @@
           "battery_w": "Výkon baterie",
           "soc_pct": "Nabití baterie",
           "pv_strings": "Jednotlivé PV stringy — samostatný rozpad, nesčítá se znovu"
+        }
+      },
+      "init": {
+        "title": "Nastavení měření",
+        "menu_options": {
+          "measurements": "Výroba a toky energie",
+          "grid_voltage": "Napětí sítě L1–L3"
         }
       },
       "confirm": {
@@ -102,6 +118,7 @@
       }
     },
     "error": {
+      "invalid_voltage_unit": "Vyberte senzor napětí s jednotkou V, mV nebo kV.",
       "invalid_url": "Zadejte HTTPS adresu portálu bez hesla, parametrů a fragmentu.",
       "invalid_pairing": "Kód vypršel, byl použit nebo není platný. Vytvořte nový v portálu.",
       "cannot_connect": "Portál není dostupný. Ověřte adresu a připojení. Pokud již kód převzal, vytvořte nový a zrušte nepoužitý klíč.",

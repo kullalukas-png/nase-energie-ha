@@ -23,6 +23,8 @@ class Flow:
         pass
     def async_show_form(self, **kwargs):
         return {"type": "form", **kwargs}
+    def async_show_menu(self, **kwargs):
+        return {"type": "menu", **kwargs}
     def async_create_entry(self, **kwargs):
         return {"type": "create_entry", **kwargs}
     async def async_set_unique_id(self, value):
@@ -113,6 +115,30 @@ class ConfigTransitions(unittest.IsolatedAsyncioTestCase):
     async def test_bad_url_rejected_before_discovery(self):
         result = await self.make_flow().async_step_user({"portal_url": "http://portal.test", "pairing_code": "ne_" + "A" * 32})
         self.assertEqual(result["errors"], {"base": "invalid_url"})
+
+    async def test_voltage_menu_saves_and_clears_only_voltage_options(self):
+        instance = flow.OptionsFlow()
+        instance.hass = self.make_flow().hass
+        instance.hass.states.async_all("sensor").append(SimpleNamespace(
+            entity_id="sensor.phase", state="231", attributes={"unit_of_measurement": "V"}))
+        options = {"enabled": False, "future": 123}
+        instance.config_entry = SimpleNamespace(
+            data={"portal_url": flow.DEFAULT_URL, "installation_id": 5}, options=options)
+        menu = await instance.async_step_init()
+        self.assertIn("grid_voltage", menu["menu_options"])
+        fields = await instance.async_step_grid_voltage()
+        self.assertEqual(list(fields["data_schema"]), list(flow.PHASE_KEYS))
+        wrong = await instance.async_step_grid_voltage({"grid_voltage_l1": "sensor.pv"})
+        self.assertEqual(wrong["errors"], {"base": "invalid_voltage_unit"})
+        duplicate = await instance.async_step_grid_voltage({
+            "grid_voltage_l1": "sensor.phase", "grid_voltage_l2": "sensor.phase"})
+        self.assertEqual(duplicate["errors"], {"base": "duplicate_sensor"})
+        selected = {"grid_voltage_l2": "sensor.phase"}
+        saved = await instance.async_step_grid_voltage(selected)
+        self.assertEqual(saved["data"], {**options, "grid_voltage": selected})
+        instance.config_entry.options = saved["data"]
+        cleared = await instance.async_step_grid_voltage({})
+        self.assertEqual(cleared["data"], {**options, "grid_voltage": {}})
 
     async def test_options_can_pause_without_claim(self):
         instance = flow.OptionsFlow()

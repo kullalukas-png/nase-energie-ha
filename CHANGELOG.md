@@ -1,5 +1,10 @@
 # Přehled změn
 
+## 0.3.1 — beta
+
+- U podporované elektrárny lze v možnostech integrace vybrat senzory napětí L1, L2 a L3. Uložení zachová výběr měření výroby i párování.
+- Portál dostává aktuální napětí a čas hlášení každé fáze. Chybějící nebo starší měření se zobrazí jako nedostupné.
+
 ## 0.3.0 — připravená veřejná beta, 2026-10-13
 
 - Podklady pro vlastní repozitář HACS, licence MIT, návody a hlášení problémů.

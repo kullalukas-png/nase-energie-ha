@@ -78,7 +78,16 @@
   },
   "options": {
     "step": {
-      "init": {
+      "grid_voltage": {
+        "title": "Grid voltage L1–L3",
+        "description": "Select a sensor for each phase. Saving allows the selected voltages to be sent to the portal when uploads are enabled. Leave a field empty to disable that phase.",
+        "data": {
+          "grid_voltage_l1": "Grid voltage L1",
+          "grid_voltage_l2": "Grid voltage L2",
+          "grid_voltage_l3": "Grid voltage L3"
+        }
+      },
+      "measurements": {
         "title": "Confirm sensors",
         "description": "GoodWe PV sources are suggested from the registry. Select either a combined PV total OR individual inverter PV sources, never both. AC output may include battery power. Household consumption and grid must be selected once, not summed across inverters. Units W/kW are converted automatically.",
         "data": {
@@ -88,6 +97,13 @@
           "battery_w": "Battery power",
           "soc_pct": "Battery state of charge",
           "pv_strings": "Individual PV strings — separate breakdown, not added to total"
+        }
+      },
+      "init": {
+        "title": "Measurement settings",
+        "menu_options": {
+          "measurements": "Production and energy flows",
+          "grid_voltage": "Grid voltage L1–L3"
         }
       },
       "confirm": {
@@ -102,6 +118,7 @@
       }
     },
     "error": {
+      "invalid_voltage_unit": "Select a voltage sensor with units of V, mV or kV.",
       "invalid_url": "Enter an HTTPS URL without credentials, query or fragment.",
       "invalid_pairing": "Invalid, expired or used code. Create a new pairing code.",
       "cannot_connect": "Cannot reach portal. If pairing was already consumed, revoke the unused key and create a new code.",

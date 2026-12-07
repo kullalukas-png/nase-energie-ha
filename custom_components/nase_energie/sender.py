@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from .api import PortalClient, PortalError
 from .const import QUEUE_LIMIT
+from .grid_voltage import supports_grid_voltage, voltage_payload
 from .telemetry import payload
 
 
@@ -19,6 +20,7 @@ class Sender:
         self.dropped = 0
         self.failures = 0
         self.retry_at = datetime.min.replace(tzinfo=timezone.utc)
+        self.voltage_retry_at = self.retry_at
         self.listeners = set()
         self.unsubscribe = None
         self.task = None
@@ -29,6 +31,26 @@ class Sender:
             self.task = self.hass.async_create_task(self.tick())
 
     async def tick(self):
+        await self._send_energy()
+        selected = self.settings.get("grid_voltage")
+        if (not selected or not supports_grid_voltage(self.settings)
+                or not self.settings.get("enabled", True) or self.status == "invalid_auth"):
+            return
+        now = datetime.now(timezone.utc)
+        if now < self.voltage_retry_at:
+            return
+        sample = voltage_payload(self.hass.states, selected, int(now.timestamp()))
+        try:
+            result = await self.client.request("grid_voltage", sample, self.settings["token"])
+            if result.get("accepted") is not True:
+                raise PortalError("invalid_response")
+        except PortalError as error:
+            # This optional live reading has no backlog and its failures must not
+            # pause the existing energy uploader or trigger credential replacement.
+            delay = 900 if error.code in ("rate_limited", "invalid_auth") else 60
+            self.voltage_retry_at = now + timedelta(seconds=delay)
+
+    async def _send_energy(self):
         now = datetime.now(timezone.utc)
         try:
             if not self.settings.get("enabled", True):
