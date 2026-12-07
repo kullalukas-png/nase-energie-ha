@@ -164,7 +164,11 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         await a.PortalClient(session, "https://portal.test/sub").send("synthetic", {"pv_w": 0})
         self.assertFalse(session.calls[0][1]["allow_redirects"])
         self.assertEqual(session.calls[0][0], "https://portal.test/sub/api.php")
-        self.assertEqual(session.calls[0][1]["headers"], {"Authorization": "Bearer synthetic"})
+        manifest = Path(__file__).resolve().parents[1] / "custom_components/nase_energie/manifest.json"
+        version = json.loads(manifest.read_text(encoding="utf-8"))["version"]
+        self.assertEqual(session.calls[0][1]["headers"], {
+            "Authorization": "Bearer synthetic", "X-Nase-Energie-Version": version,
+        })
 
     async def test_duplicate_success(self):
         await a.PortalClient(Session(Response(body={"ok": True, "duplicate": True})), "https://e").send("x", {})

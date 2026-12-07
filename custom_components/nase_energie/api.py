@@ -2,6 +2,8 @@
 import asyncio
 import re
 
+from .const import INTEGRATION_VERSION
+
 
 class PortalError(Exception):
     def __init__(self, code):
@@ -16,6 +18,8 @@ class PortalClient:
 
     async def request(self, route, data, token=None):
         headers = {"Authorization": "Bearer " + token} if token else {}
+        if route == "ingest" and token:
+            headers["X-Nase-Energie-Version"] = INTEGRATION_VERSION
         try:
             async with asyncio.timeout(15):
                 async with self.session.post(self.url, params={"route": route}, json=data,

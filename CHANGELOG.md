@@ -1,5 +1,9 @@
 # Přehled změn
 
+## 0.3.2 — beta
+
+- S měřením odesílá číslo verze integrace. Portál ho zobrazuje v podrobnostech příjmu dat u konkrétní elektrárny.
+
 ## 0.3.1 — beta
 
 - U podporované elektrárny lze v možnostech integrace vybrat senzory napětí L1, L2 a L3. Uložení zachová výběr měření výroby i párování.

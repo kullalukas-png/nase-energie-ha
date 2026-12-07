@@ -1,4 +1,4 @@
-# Naše energie — integrace Home Assistant (0.3.1, beta)
+# Naše energie — integrace Home Assistant (0.3.2, beta)
 
 Integrace **pouze sleduje** FVE. Čte potvrzené senzory ve vašem HA a po minutě
 odesílá měření přes ověřené HTTPS do portálu. Nemění nastavení střídače, baterie,
@@ -58,6 +58,8 @@ HACS nenahrazuje úložiště `.storage`, kde HA tyto volby uchovává.
 Migrace ze starších verzí nic dalšího nezačne odesílat. Chcete-li přidat stringy,
 nejprve ověřte podporu portálu 1.3.0+ a tabulku výše, potom je výslovně vyberte
 v **Naše energie → Možnosti** a potvrďte souhlas. Nemusíte měnit klíč.
+
+Na portálu klepněte na ikonu příjmu dat u elektrárny. V podrobnostech najdete verzi integrace, která odeslala poslední měření. Integrace hlásí svou verzi od 0.3.2.
 
 ## Napětí sítě po fázích
 
