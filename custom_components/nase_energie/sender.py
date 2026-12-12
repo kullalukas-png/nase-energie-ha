@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from .api import PortalClient, PortalError
 from .const import QUEUE_LIMIT
 from .grid_voltage import supports_grid_voltage, voltage_payload
+from .household import snapshot
 from .telemetry import payload
 
 
@@ -21,6 +22,8 @@ class Sender:
         self.failures = 0
         self.retry_at = datetime.min.replace(tzinfo=timezone.utc)
         self.voltage_retry_at = self.retry_at
+        self.home_retry_at = self.retry_at
+        self.home_cleared = False
         self.listeners = set()
         self.unsubscribe = None
         self.task = None
@@ -32,6 +35,27 @@ class Sender:
 
     async def tick(self):
         await self._send_energy()
+        await self._send_household()
+        await self._send_voltage()
+
+    async def _send_household(self):
+        selected = self.settings.get("household")
+        now = datetime.now(timezone.utc)
+        if (selected is None or self.home_cleared or not self.settings.get("enabled", True)
+                or self.status == "invalid_auth" or now < self.home_retry_at):
+            return
+        try:
+            sample = snapshot(self.hass.states, selected, int(now.timestamp() * 1000))
+            result = await self.client.request("home_snapshot", sample, self.settings["token"])
+            if result.get("accepted") is not True:
+                raise PortalError("invalid_response")
+            self.home_cleared = not selected
+        except (ValueError, PortalError) as error:
+            # One fresh snapshot per attempt. No retries of earlier selections.
+            delay = 900 if getattr(error, "code", "") in ("rate_limited", "invalid_auth") else 60
+            self.home_retry_at = now + timedelta(seconds=delay)
+
+    async def _send_voltage(self):
         selected = self.settings.get("grid_voltage")
         if (not selected or not supports_grid_voltage(self.settings)
                 or not self.settings.get("enabled", True) or self.status == "invalid_auth"):

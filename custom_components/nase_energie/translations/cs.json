@@ -1,15 +1,29 @@
 {
   "title": "Naše energie",
   "selector": {
-    "grid_w": {"options": {"positive": "Kladný výkon znamená odběr ze sítě", "negative": "Kladný výkon znamená dodávku do sítě"}},
-    "battery_w": {"options": {"positive": "Kladný výkon znamená nabíjení baterie", "negative": "Kladný výkon znamená vybíjení baterie"}}
+    "grid_w": {
+      "options": {
+        "positive": "Kladný výkon znamená odběr ze sítě",
+        "negative": "Kladný výkon znamená dodávku do sítě"
+      }
+    },
+    "battery_w": {
+      "options": {
+        "positive": "Kladný výkon znamená nabíjení baterie",
+        "negative": "Kladný výkon znamená vybíjení baterie"
+      }
+    }
   },
   "entity": {
     "sensor": {
       "connection": {
         "state": {
-          "waiting": "Čeká na měření", "online": "Připojeno", "offline": "Dočasně nedostupné",
-          "invalid_auth": "Obnovte připojení", "paused": "Odesílání pozastaveno", "no_data": "Žádná dostupná měření",
+          "waiting": "Čeká na měření",
+          "online": "Připojeno",
+          "offline": "Dočasně nedostupné",
+          "invalid_auth": "Obnovte připojení",
+          "paused": "Odesílání pozastaveno",
+          "no_data": "Žádná dostupná měření",
           "pv_strings_not_ready": "Portál nemá připravené ukládání stringů"
         }
       }
@@ -103,7 +117,8 @@
         "title": "Nastavení měření",
         "menu_options": {
           "measurements": "Výroba a toky energie",
-          "grid_voltage": "Napětí sítě L1–L3"
+          "grid_voltage": "Napětí sítě L1–L3",
+          "household": "Domácnost · senzory na webu"
         }
       },
       "confirm": {
@@ -114,6 +129,14 @@
           "battery_sign": "Co znamená kladný výkon baterie?",
           "enabled": "Odesílání zapnuto",
           "consent": "Souhlasím s odesíláním vybraných měření do portálu"
+        }
+      },
+      "household": {
+        "title": "Domácnost",
+        "description": "Vyberte až 32 senzorů pro soukromou sekci Domácnost vlastníka elektrárny. Při zapnutém odesílání se každou minutu sdílí název, stav, jednotka a typ čidla. Pozor na soukromé údaje v názvech i textových stavech. Odebráním všech čidel a uložením sdílení ukončíte.",
+        "data": {
+          "household": "Senzory a binární čidla",
+          "consent": "Povoluji sdílení vybraných čidel s portálem"
         }
       }
     },
@@ -129,7 +152,8 @@
       "missing_sensor": "Senzor není dostupný v HA. Zvolte jiný.",
       "invalid_unit": "Výkon musí mít W nebo kW, stav baterie %. Energetické čítače kWh sem nepatří.",
       "no_sensors": "Vyberte alespoň jedno měření.",
-      "duplicate_sensor": "Jeden senzor nelze započítat vícekrát."
+      "duplicate_sensor": "Jeden senzor nelze započítat vícekrát.",
+      "invalid_household": "Vyberte nejvýše 32 různých senzorů nebo binárních čidel."
     }
   }
 }

@@ -1,5 +1,10 @@
 # Přehled změn
 
+## 0.4.0 — beta
+
+- Volitelná soukromá Domácnost pro všechny elektrárny. Výběr až 32 senzorů a binárních čidel s výslovným souhlasem v možnostech integrace.
+- Pouze aktuální stav, bez ovládání a bez fronty historických hodnot. Vyžaduje portál od verze 1.40.62.
+
 ## 0.3.2 — beta
 
 - S měřením odesílá číslo verze integrace. Portál ho zobrazuje v podrobnostech příjmu dat u konkrétní elektrárny.

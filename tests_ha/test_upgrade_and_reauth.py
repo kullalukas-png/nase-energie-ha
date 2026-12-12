@@ -121,6 +121,7 @@ async def test_named_sign_choices_preserve_saved_polarity_and_pause(hass):
     await load(hass, entry)
     before = deepcopy(dict(entry.data))
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "measurements"})
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"pv_w": ["sensor.pv"], "grid_w": "sensor.grid", "battery_w": "sensor.battery", "pv_strings": []})
     selected = result["data_schema"]({"enabled": False, "consent": True})
@@ -153,3 +154,22 @@ async def test_voltage_menu_saves_phase_mapping_without_repairing(hass):
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert dict(entry.options) == {"enabled": False, "grid_voltage": {"grid_voltage_l2": "sensor.phase_2"}}
+
+
+async def test_home_opt_in_and_clear(hass):
+    entry = saved_entry(enabled=False)
+    hass.states.async_set("sensor.room", "22", {"unit_of_measurement": "°C"})
+    hass.states.async_set("binary_sensor.door", "off")
+    await load(hass, entry)
+    for selected in (["sensor.room", "binary_sensor.door"], []):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        assert result["type"] is FlowResultType.MENU
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "household"})
+        assert result["step_id"] == "household"
+        inputs = result["data_schema"]({"household": selected, "consent": bool(selected)})
+        result = await hass.config_entries.options.async_configure(result["flow_id"], inputs)
+        await hass.async_block_till_done()
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert entry.options["household"] == selected
+        assert entry.options["enabled"] is False
+        assert entry.options["future_option"] == {"keep": True}

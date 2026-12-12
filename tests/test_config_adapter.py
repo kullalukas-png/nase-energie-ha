@@ -140,11 +140,27 @@ class ConfigTransitions(unittest.IsolatedAsyncioTestCase):
         cleared = await instance.async_step_grid_voltage({})
         self.assertEqual(cleared["data"], {**options, "grid_voltage": {}})
 
+    async def test_home_consent_and_removal(self):
+        instance = flow.OptionsFlow()
+        options = {"enabled": True, "grid_voltage": {"grid_voltage_l1": "sensor.grid"}}
+        instance.config_entry = SimpleNamespace(data={"installation_id": 88}, options=options)
+        self.assertIn("household", (await instance.async_step_init())["menu_options"])
+        result = await instance.async_step_household({"household": ["sensor.a"]})
+        self.assertEqual(result["errors"]["base"], "consent_required")
+        result = await instance.async_step_household({"household": ["light.a"], "consent": True})
+        self.assertEqual(result["errors"]["base"], "invalid_household")
+        chosen = ["sensor.a", "binary_sensor.door"]
+        result = await instance.async_step_household({"household": chosen, "consent": True})
+        self.assertEqual(result["data"], {**options, "household": chosen})
+        instance.config_entry.options = result["data"]
+        result = await instance.async_step_household({})
+        self.assertEqual(result["data"], {**options, "household": []})
+
     async def test_options_can_pause_without_claim(self):
         instance = flow.OptionsFlow()
         instance.hass = self.make_flow().hass
         instance.config_entry = SimpleNamespace(data={"mapping": {"pv_w": ["sensor.pv"]}, "signs": {"grid_w": 1, "battery_w": 1}}, options={})
-        result = await instance.async_step_init({"pv_w": ["sensor.pv"]})
+        result = await instance.async_step_measurements({"pv_w": ["sensor.pv"]})
         self.assertEqual(result["step_id"], "confirm")
         result = await instance.async_step_confirm({"grid_sign": "1", "battery_sign": "1", "enabled": False, "consent": True})
         self.assertFalse(result["data"]["enabled"])
@@ -154,7 +170,7 @@ class ConfigTransitions(unittest.IsolatedAsyncioTestCase):
         instance = flow.OptionsFlow()
         instance.hass = self.make_flow().hass
         instance.config_entry = SimpleNamespace(data={"mapping": {"pv_w": ["sensor.pv"]}, "signs": {"grid_w": 1, "battery_w": 1}}, options={})
-        await instance.async_step_init({"pv_w": ["sensor.pv"], "pv_strings": ["sensor.pv"]})
+        await instance.async_step_measurements({"pv_w": ["sensor.pv"], "pv_strings": ["sensor.pv"]})
         result = await instance.async_step_confirm({"grid_sign": "1", "battery_sign": "1", "enabled": True, "consent": True})
         self.assertEqual(len(result["data"]["pv_strings"]), 1)
         self.assertEqual(result["data"]["pv_strings"][0]["entity_id"], "sensor.pv")
@@ -164,6 +180,8 @@ class ConfigTransitions(unittest.IsolatedAsyncioTestCase):
         instance.hass = self.make_flow().hass
         instance.config_entry = SimpleNamespace(data={"mapping": {"pv_w": ["sensor.pv"]}, "signs": {}, "pv_strings": []}, options={})
         result = await instance.async_step_init()
+        self.assertIn("household", result["menu_options"])
+        result = await instance.async_step_measurements()
         self.assertIn("pv_strings", result["data_schema"])
 
     async def test_options_preserve_unrelated_settings(self):
@@ -172,7 +190,7 @@ class ConfigTransitions(unittest.IsolatedAsyncioTestCase):
         instance.config_entry = SimpleNamespace(
             data={"mapping": {"pv_w": ["sensor.pv"]}, "signs": {}},
             options={"future_option": {"keep": True}, "enabled": False})
-        await instance.async_step_init({"pv_w": ["sensor.pv"]})
+        await instance.async_step_measurements({"pv_w": ["sensor.pv"]})
         result = await instance.async_step_confirm({"grid_sign": "1", "battery_sign": "1",
                                                    "enabled": False, "consent": True})
         self.assertEqual(result["data"]["future_option"], {"keep": True})

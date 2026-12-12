@@ -1,15 +1,29 @@
 {
   "title": "Naše energie",
   "selector": {
-    "grid_w": {"options": {"positive": "Positive power means grid import", "negative": "Positive power means grid export"}},
-    "battery_w": {"options": {"positive": "Positive power means battery charging", "negative": "Positive power means battery discharging"}}
+    "grid_w": {
+      "options": {
+        "positive": "Positive power means grid import",
+        "negative": "Positive power means grid export"
+      }
+    },
+    "battery_w": {
+      "options": {
+        "positive": "Positive power means battery charging",
+        "negative": "Positive power means battery discharging"
+      }
+    }
   },
   "entity": {
     "sensor": {
       "connection": {
         "state": {
-          "waiting": "Waiting for readings", "online": "Connected", "offline": "Temporarily unavailable",
-          "invalid_auth": "Reconnect required", "paused": "Sending paused", "no_data": "No available readings",
+          "waiting": "Waiting for readings",
+          "online": "Connected",
+          "offline": "Temporarily unavailable",
+          "invalid_auth": "Reconnect required",
+          "paused": "Sending paused",
+          "no_data": "No available readings",
           "pv_strings_not_ready": "Portal string storage not ready"
         }
       }
@@ -103,7 +117,8 @@
         "title": "Measurement settings",
         "menu_options": {
           "measurements": "Production and energy flows",
-          "grid_voltage": "Grid voltage L1–L3"
+          "grid_voltage": "Grid voltage L1–L3",
+          "household": "Home · sensors on the website"
         }
       },
       "confirm": {
@@ -114,6 +129,14 @@
           "battery_sign": "Positive battery power means",
           "enabled": "Sending enabled",
           "consent": "I consent to sending selected readings to this portal"
+        }
+      },
+      "household": {
+        "title": "Home",
+        "description": "Select up to 32 sensors for the plant owner’s private Home page. While uploads are enabled, the name, state, unit and type are sent each minute. Check names and text states for sensitive data. Remove all sensors and save to stop sharing.",
+        "data": {
+          "household": "Sensors and binary sensors",
+          "consent": "Share these sensors with the portal"
         }
       }
     },
@@ -129,7 +152,8 @@
       "missing_sensor": "Sensor is not present in HA.",
       "invalid_unit": "Power units must be W or kW; battery SOC must use %. Do not select kWh counters.",
       "no_sensors": "Select at least one sensor.",
-      "duplicate_sensor": "Do not select the same sensor more than once."
+      "duplicate_sensor": "Do not select the same sensor more than once.",
+      "invalid_household": "Choose up to 32 distinct sensors or binary sensors."
     }
   }
 }

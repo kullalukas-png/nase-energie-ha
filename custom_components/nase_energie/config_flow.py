@@ -11,6 +11,7 @@ from .api import PortalClient, PortalError
 from .const import CONFIG_MINOR_VERSION, CONFIG_VERSION, DEFAULT_URL, DOMAIN, METRICS
 from .discovery import suggestions, suggested_sign, string_suggestions, string_channels
 from .grid_voltage import PHASE_KEYS, supports_grid_voltage, voltage_selection
+from .household import selection
 from .telemetry import portal_url, validate_mapping, validate_strings
 
 
@@ -188,9 +189,31 @@ class OptionsFlow(config_entries.OptionsFlow):
         self._strings = []
 
     async def async_step_init(self, user_input=None):
+        menu = ["measurements", "household"]
         if supports_grid_voltage(self.config_entry.data):
-            return self.async_show_menu(step_id="init", menu_options=["measurements", "grid_voltage"])
-        return await self.async_step_measurements(user_input)
+            menu.append("grid_voltage")
+        return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_household(self, user_input=None):
+        options = self.config_entry.options
+        selected = options.get("household", [])
+        errors = {}
+        if user_input is not None:
+            try:
+                selected = selection(user_input.get("household", []))
+                if selected and not user_input.get("consent"):
+                    errors["base"] = "consent_required"
+                else:
+                    return self.async_create_entry(title="", data={**options, "household": selected})
+            except ValueError as error:
+                errors["base"] = str(error)
+        hint = {"suggested_value": selected} if selected else {}
+        fields = {
+            vol.Optional("household", description=hint): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=["sensor", "binary_sensor"], multiple=True)),
+            vol.Optional("consent", default=False): bool,
+        }
+        return self.async_show_form(step_id="household", data_schema=vol.Schema(fields), errors=errors)
 
     async def async_step_grid_voltage(self, user_input=None):
         if not supports_grid_voltage(self.config_entry.data):

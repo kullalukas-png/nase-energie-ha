@@ -1,4 +1,14 @@
-# Naše energie — integrace Home Assistant (0.3.2, beta)
+# Naše energie — integrace Home Assistant (0.4.0, beta)
+
+### Domácnost na webu FVE
+
+Od portálu 1.40.62 otevřete u spárované elektrárny **Nastavit → Domácnost · senzory na webu**.
+Vyberte maximálně 32 čidel, zkontrolujte názvy i textové stavy a potvrďte sdílení.
+Odesílání musí být zapnuté. Na webu otevřete jako vlastník **Domácnost**.
+Ve výchozím stavu se žádná další čidla neposílají. Při odebrání čidel další snímek nahradí předchozí.
+Po třech minutách bez aktualizace se údaje skryjí. Portál uchovává jen poslední snímek pro daný zdroj.
+Posílá se název, stav (max. 96 znaků), jednotka, druh a třída čidla, bez ID entit a ostatních atributů.
+Sdílení neumožňuje ovládání.
 
 Integrace **pouze sleduje** FVE. Čte potvrzené senzory ve vašem HA a po minutě
 odesílá měření přes ověřené HTTPS do portálu. Nemění nastavení střídače, baterie,

@@ -1,6 +1,6 @@
 """Read-only telemetry integration. No device services or incoming commands."""
 DOMAIN = "nase_energie"
-INTEGRATION_VERSION = "0.3.2"
+INTEGRATION_VERSION = "0.4.0"
 CONFIG_VERSION = 1
 CONFIG_MINOR_VERSION = 2
 DEFAULT_URL = "https://fve.konska-osuvky.cz"
